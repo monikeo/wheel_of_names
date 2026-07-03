@@ -1,0 +1,1064 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Elite Wheel of Names</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Canvas Confetti -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <!-- html2canvas and jsPDF for exporting -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        red: {
+                            400: '#f87171',
+                            500: '#ef4444',
+                            600: '#dc2626',
+                            700: '#b91c1c',
+                            800: '#991b1b',
+                            900: '#7f1d1d',
+                        },
+                        black: '#09090b',
+                        offwhite: '#fafafa'
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                        display: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                    boxShadow: {
+                        'glow-red': '0 0 20px rgba(220, 38, 38, 0.4), 0 0 40px rgba(220, 38, 38, 0.1)',
+                        'glow-black': '0 20px 40px -10px rgba(9, 9, 11, 0.5)',
+                        'glass': '0 8px 32px 0 rgba(0, 0, 0, 0.05)',
+                        'inner-premium': 'inset 0 2px 4px 0 rgba(0,0,0,0.06)',
+                    },
+                    animation: {
+                        'float': 'float 6s ease-in-out infinite',
+                        'spin-slow': 'spin 12s linear infinite',
+                        'pulse-glow': 'pulseGlow 2.5s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                    },
+                    keyframes: {
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0)' },
+                            '50%': { transform: 'translateY(-10px)' },
+                        },
+                        pulseGlow: {
+                            '0%, 100%': { opacity: 1 },
+                            '50%': { opacity: 0.7 },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #fafafa;
+            color: #09090b;
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* Ambient Background Pattern */
+        .bg-pattern {
+            background-image: radial-gradient(#d1d5db 1px, transparent 1px);
+            background-size: 24px 24px;
+            opacity: 0.4;
+        }
+
+        /* Wheel Container Styles */
+        .wheel-container {
+            position: relative;
+            width: 100%;
+            max-width: 650px;
+            aspect-ratio: 1/1;
+            margin: 0 auto;
+            border-radius: 50%;
+            background: #ffffff;
+            box-shadow: 
+                0 30px 60px -12px rgba(0, 0, 0, 0.25), 
+                0 0 0 12px rgba(255, 255, 255, 0.8),
+                0 0 0 13px rgba(0, 0, 0, 0.05);
+            transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        #wheelCanvas {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            display: block;
+        }
+
+        /* Premium Pointer Automation */
+        .pointer-wrapper {
+            position: absolute;
+            top: -24px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 20;
+            filter: drop-shadow(0 10px 15px rgba(0,0,0,0.4));
+        }
+
+        .pointer {
+            width: 48px;
+            height: 60px;
+            transform-origin: 50% 12px; 
+            transition: transform 0.07s cubic-bezier(0.2, 0.8, 0.2, 1.2);
+        }
+
+        .pointer.flick {
+            transform: rotate(35deg);
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #e5e7eb; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #d1d5db; }
+
+        /* Glass & Modals */
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 1);
+        }
+
+        .modal-overlay {
+            background: rgba(9, 9, 11, 0.85);
+            backdrop-filter: blur(12px);
+        }
+
+        /* Modern Toggle */
+        .toggle-checkbox:checked {
+            right: 0;
+            border-color: #dc2626;
+        }
+        .toggle-checkbox:checked + .toggle-label {
+            background-color: #dc2626;
+        }
+
+        /* Ambient Glow Blobs */
+        .glow-blob {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(80px);
+            z-index: -1;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-red-600 selection:text-white relative">
+
+    <!-- Ambient Background Elements -->
+    <div class="fixed inset-0 z-[-2] bg-offwhite"></div>
+    <div class="fixed inset-0 z-[-1] bg-pattern"></div>
+    <div class="glow-blob w-[500px] h-[500px] bg-red-500/10 -top-40 -right-40 mix-blend-multiply"></div>
+    <div class="glow-blob w-[600px] h-[600px] bg-gray-300/30 -bottom-60 -left-20 mix-blend-multiply"></div>
+
+    <!-- Header -->
+    <header class="w-full glass-panel sticky top-0 z-40 border-b border-gray-200/60 shadow-sm">
+        <div class="flex justify-between items-center py-4 px-4 sm:px-6 max-w-[1600px] mx-auto">
+            <div class="flex items-center gap-4 w-full group">
+                <div class="relative flex items-center justify-center w-10 h-10 sm:w-12 sm:h-12 bg-black rounded-xl text-white overflow-hidden shadow-lg transition-transform">
+                    <div class="absolute inset-0 bg-gradient-to-br from-gray-800 to-black"></div>
+                    <svg class="w-5 h-5 sm:w-7 sm:h-7 relative z-10 text-white" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 17h-2v-2h2v2zm2.07-7.75l-.9.92C13.45 12.9 13 13.5 13 15h-2v-1.5c0-1.1.45-2.1 1.17-2.83l1.24-1.26c.37-.36.59-.86.59-1.41 0-1.1-.9-2-2-2s-2 .9-2 2H8c0-2.21 1.79-4 4-4s4 1.79 4 4c0 .88-.36 1.68-.93 2.25z"/></svg>
+                </div>
+                <input type="text" id="brandName" value="PREMIUM EVENT" class="text-lg sm:text-2xl font-black font-display tracking-tight bg-transparent border-none outline-none focus:ring-0 rounded w-full text-black uppercase placeholder-gray-300" placeholder="EVENT NAME..." autocomplete="off">
+            </div>
+            
+            <button id="settingsBtn" class="p-2 sm:p-3 text-gray-400 hover:text-black hover:bg-gray-100/80 rounded-2xl transition-all">
+                <svg class="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path></svg>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="flex-1 w-full max-w-[1600px] mx-auto p-4 sm:p-6 lg:p-12 flex flex-col xl:flex-row items-center justify-center gap-8 lg:gap-16 relative z-10">
+        
+        <!-- Interactive Wheel Area -->
+        <div class="w-full xl:w-[55%] flex flex-col items-center relative">
+            <div class="absolute inset-0 bg-red-500/5 blur-[100px] rounded-full z-0 pointer-events-none transform scale-150"></div>
+            
+            <div class="wheel-container group z-10 w-full max-w-[500px] lg:max-w-[650px]" id="wheelContainer">
+                <div class="pointer-wrapper">
+                    <!-- Elegant mechanical pointer -->
+                    <svg id="wheelPointer" class="pointer text-red-600" viewBox="0 0 48 60" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M24 60C24 60 48 35 48 18C48 8.05887 37.2548 0 24 0C10.7452 0 0 8.05887 0 18C0 35 24 60 24 60Z" fill="currentColor"/>
+                        <path d="M24 55C24 55 42 33 42 18C42 10 35 4 24 4C13 4 6 10 6 18C6 33 24 55 24 55Z" fill="url(#paint0_linear)"/>
+                        <circle cx="24" cy="16" r="6" fill="#ffffff" shadow="0 2px 4px rgba(0,0,0,0.5)"/>
+                        <circle cx="24" cy="16" r="3" fill="#dc2626"/>
+                        <defs>
+                            <linearGradient id="paint0_linear" x1="24" y1="4" x2="24" y2="55" gradientUnits="userSpaceOnUse">
+                                <stop stop-color="#ef4444"/>
+                                <stop offset="1" stop-color="#991b1b"/>
+                            </linearGradient>
+                        </defs>
+                    </svg>
+                </div>
+                <canvas id="wheelCanvas"></canvas>
+            </div>
+            
+            <button id="spinBtn" class="mt-10 sm:mt-14 relative group z-20 w-full max-w-[300px] sm:max-w-[400px]">
+                <div class="absolute -inset-1 bg-gradient-to-r from-red-600 to-red-800 rounded-full blur opacity-75 group-hover:opacity-100 transition duration-300 animate-pulse-glow"></div>
+                <div class="relative flex items-center justify-center bg-black text-white font-black text-xl sm:text-2xl py-4 sm:py-5 px-10 sm:px-20 rounded-full shadow-glow-black transform group-hover:-translate-y-1 transition-all duration-300 active:scale-95 uppercase tracking-[0.1em] border border-gray-800">
+                    <span class="relative z-10">Spin Wheel</span>
+                </div>
+            </button>
+        </div>
+
+        <!-- Control Panel (Sidebar) -->
+        <div class="w-full xl:w-[450px] h-[500px] xl:h-[700px] glass-panel rounded-[2rem] p-2 shadow-glass relative z-10 border border-white/60 flex flex-col">
+        <!-- Control Panel (Sidebar) -->
+        <div class="w-full lg:w-[450px] flex flex-col h-[700px] glass-panel rounded-[2rem] p-2 shadow-glass relative z-10 border border-white/60">
+            
+            <!-- Modern Pill Tabs -->
+            <div class="flex p-1.5 bg-gray-100/80 rounded-t-[1.75rem] rounded-b-[1rem] gap-1 mx-2 mt-2 relative">
+                <button id="tabParticipants" class="flex-1 py-3 text-sm font-bold text-black bg-white rounded-[0.8rem] shadow-sm transition-all z-10">Participants</button>
+                <button id="tabHistory" class="flex-1 py-3 text-sm font-bold text-gray-500 hover:text-black rounded-[0.8rem] transition-all z-10">History</button>
+            </div>
+
+            <!-- Participants View -->
+            <div id="viewParticipants" class="flex flex-col flex-1 p-6 h-full">
+                <div class="flex justify-between items-center mb-5">
+                    <div class="flex items-center gap-3">
+                        <div class="bg-red-600 text-white text-sm font-black px-3.5 py-1.5 rounded-lg shadow-md flex items-center gap-1.5">
+                            <span id="participantCount">0</span>
+                        </div>
+                        <span class="text-xs font-black text-gray-400 uppercase tracking-widest">Entries</span>
+                    </div>
+                    
+                    <button id="shuffleBtn" class="text-gray-400 hover:text-black transition-colors p-2.5 rounded-xl hover:bg-white shadow-sm hover:shadow-md border border-transparent hover:border-gray-100" title="Shuffle Names">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"></path></svg>
+                    </button>
+                </div>
+                
+                <div class="relative flex-1 flex flex-col rounded-2xl bg-white shadow-inner-premium border border-gray-100 overflow-hidden">
+                    <textarea id="namesInput" class="w-full h-full p-5 bg-transparent resize-none focus:ring-0 outline-none text-gray-800 font-medium leading-loose text-lg transition-all disabled:opacity-50 placeholder-gray-300" placeholder="Enter participants here...&#10;Alice&#10;Bob&#10;Charlie"></textarea>
+                    <div class="absolute bottom-0 left-0 right-0 h-10 bg-gradient-to-t from-white to-transparent pointer-events-none"></div>
+                </div>
+                
+                <div class="mt-6 p-5 bg-white rounded-2xl border border-gray-100 shadow-sm flex items-center justify-between group cursor-pointer" onclick="document.getElementById('autoRemove').click()">
+                    <div>
+                        <span class="text-sm font-bold text-gray-800 block">Auto-remove Winner</span>
+                        <span class="text-xs font-medium text-gray-400 mt-0.5 block">Remove from list after spinning</span>
+                    </div>
+                    <div class="relative inline-block w-12 align-middle select-none transition duration-200 ease-in pointer-events-none">
+                        <input type="checkbox" id="autoRemove" class="toggle-checkbox absolute block w-6 h-6 rounded-full bg-white border-4 appearance-none transition-all duration-300 z-10 top-0 left-0 border-gray-200"/>
+                        <label class="toggle-label block overflow-hidden h-6 rounded-full bg-gray-200 transition-colors duration-300"></label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- History View (Initially Hidden) -->
+            <div id="viewHistory" class="hidden flex-col flex-1 p-6 h-full overflow-hidden">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 class="text-xs font-black text-gray-400 uppercase tracking-widest">Recent Winners</h3>
+                    <button id="clearHistoryBtn" class="text-xs font-bold text-red-500 hover:text-red-700 transition-colors hidden">Clear All</button>
+                </div>
+                
+                <div id="historyList" class="flex-1 overflow-y-auto space-y-3 pr-2 pb-4">
+                    <div class="flex flex-col items-center justify-center h-full text-center space-y-3 opacity-50">
+                        <svg class="w-12 h-12 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                        <p class="text-gray-400 text-sm font-medium">No winners yet.<br>Spin the wheel to start!</p>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- Winner Modal (Exportable) -->
+    <div id="winnerModal" class="fixed inset-0 modal-overlay z-50 hidden flex-col items-center justify-center p-4">
+        
+        <div id="exportCard" class="bg-white rounded-[2.5rem] p-10 sm:p-16 text-center max-w-2xl w-full shadow-2xl relative overflow-hidden transform scale-95 opacity-0 transition-all duration-500 border border-gray-100">
+            
+            <!-- Export-safe graphics (Gradients instead of blur for clean PDF/PNG) -->
+            <div class="absolute top-0 left-0 w-full h-4 bg-black"></div>
+            <div class="absolute -top-40 -right-40 w-96 h-96 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-red-50 to-transparent rounded-full pointer-events-none"></div>
+            <div class="absolute -bottom-20 -left-20 w-64 h-64 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-gray-100 to-transparent rounded-full pointer-events-none"></div>
+            
+            <div class="flex justify-center mb-8 z-10 relative">
+                <div class="w-16 h-16 bg-red-600 rounded-2xl flex items-center justify-center shadow-lg transform rotate-3">
+                    <svg class="w-8 h-8 text-white transform -rotate-3" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 17h-2v-2h2v2zm2.07-7.75l-.9.92C13.45 12.9 13 13.5 13 15h-2v-1.5c0-1.1.45-2.1 1.17-2.83l1.24-1.26c.37-.36.59-.86.59-1.41 0-1.1-.9-2-2-2s-2 .9-2 2H8c0-2.21 1.79-4 4-4s4 1.79 4 4c0 .88-.36 1.68-.93 2.25z"/></svg>
+                </div>
+            </div>
+
+            <div id="modalBrandName" class="text-gray-400 text-sm font-black tracking-[0.25em] uppercase mb-4 z-10 relative"></div>
+            
+            <h3 class="text-xl sm:text-2xl font-bold text-gray-800 mb-2 z-10 relative tracking-wide">OFFICIAL WINNER</h3>
+            
+            <div class="py-12 z-10 relative">
+                <div id="winnerName" class="text-6xl sm:text-8xl font-black text-black break-words leading-none tracking-tight"></div>
+            </div>
+            
+            <div class="inline-flex items-center gap-2 px-4 py-2 bg-gray-50 rounded-full border border-gray-200 z-10 relative">
+                <div class="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
+                <p class="text-gray-500 text-xs font-bold uppercase tracking-widest">Verified Spin</p>
+            </div>
+        </div>
+
+        <!-- Non-exported Actions -->
+        <div id="modalActions" class="mt-8 flex flex-col sm:flex-row justify-center gap-4 opacity-0 transition-opacity duration-500 delay-300 w-full max-w-2xl">
+            <button id="closeModalBtn" class="flex-1 bg-white/10 text-white hover:bg-white/20 font-bold py-4 px-6 rounded-2xl transition-colors backdrop-blur-md border border-white/20">
+                Close & Continue
+            </button>
+            <div class="relative group flex-1">
+                <button class="w-full bg-red-600 text-white hover:bg-red-500 font-bold py-4 px-6 rounded-2xl shadow-glow-red transition-all flex items-center justify-center gap-2">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                    Export Result
+                </button>
+                <!-- Dropdown -->
+                <div class="absolute bottom-full mb-3 left-0 right-0 bg-white rounded-2xl shadow-2xl overflow-hidden hidden group-hover:block z-10 border border-gray-100 origin-bottom animate-fade-in-up">
+                    <button id="downloadPngBtn" class="w-full text-left px-5 py-4 text-sm font-bold text-gray-800 hover:bg-red-50 hover:text-red-600 transition-colors flex items-center gap-3">
+                        <span class="w-8 h-8 rounded-lg bg-gray-100 flex items-center justify-center text-xs text-gray-500">PNG</span> Image Format
+                    </button>
+                    <button id="downloadPdfPortBtn" class="w-full text-left px-5 py-4 text-sm font-bold text-gray-800 hover:bg-red-50 hover:text-red-600 transition-colors border-t border-gray-100 flex items-center gap-3">
+                        <span class="w-8 h-8 rounded-lg bg-gray-100 flex items-center justify-center text-xs text-gray-500">PDF</span> Document (Portrait)
+                    </button>
+                    <button id="downloadPdfLandBtn" class="w-full text-left px-5 py-4 text-sm font-bold text-gray-800 hover:bg-red-50 hover:text-red-600 transition-colors border-t border-gray-100 flex items-center gap-3">
+                        <span class="w-8 h-8 rounded-lg bg-gray-100 flex items-center justify-center text-xs text-gray-500">PDF</span> Document (Landscape)
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Premium Settings Modal -->
+    <div id="settingsModal" class="fixed inset-0 modal-overlay z-50 hidden flex-col items-center justify-center p-4">
+        <div class="bg-white rounded-[2rem] p-8 w-full max-w-md shadow-2xl relative border border-gray-100 transform transition-transform scale-100">
+            <div class="flex justify-between items-center mb-8 pb-4 border-b border-gray-100">
+                <h3 class="text-2xl font-black text-black tracking-tight">Preferences</h3>
+                <button id="closeSettingsBtn" class="p-2 bg-gray-100 rounded-full text-gray-500 hover:text-black hover:bg-gray-200 transition-colors">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+            
+            <div class="space-y-8">
+                <!-- Sound Options -->
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h4 class="font-bold text-gray-800">Sound Effects</h4>
+                        <p class="text-xs font-medium text-gray-500 mt-1">Mechanical clicks & fanfare</p>
+                    </div>
+                    <div class="relative inline-block w-12 mr-2 align-middle select-none transition duration-200 ease-in cursor-pointer" onclick="document.getElementById('soundToggle').click()">
+                        <input type="checkbox" id="soundToggle" checked class="toggle-checkbox absolute block w-6 h-6 rounded-full bg-white border-4 appearance-none transition-all duration-300 z-10 top-0 left-0 border-gray-200 cursor-pointer"/>
+                        <label class="toggle-label block overflow-hidden h-6 rounded-full bg-gray-200 transition-colors duration-300 cursor-pointer"></label>
+                    </div>
+                </div>
+
+                <!-- Spin Duration -->
+                <div class="bg-gray-50 p-5 rounded-2xl border border-gray-100">
+                    <div class="flex justify-between mb-4">
+                        <h4 class="font-bold text-gray-800">Spin Duration</h4>
+                        <span id="durationVal" class="text-sm font-black text-red-600 bg-red-100 px-2 py-0.5 rounded">6s</span>
+                    </div>
+                    <input type="range" id="durationSlider" min="3" max="12" value="6" class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-red-600">
+                    <div class="flex justify-between text-xs font-bold text-gray-400 mt-2 uppercase tracking-wider">
+                        <span>Fast</span>
+                        <span>Dramatic</span>
+                    </div>
+                </div>
+
+                <!-- Advanced Mode (Secret) -->
+                <div class="pt-4">
+                    <div class="flex items-center justify-between p-4 bg-black rounded-2xl cursor-pointer group" id="advancedModeHeader">
+                        <div>
+                            <h4 class="font-bold text-white flex items-center gap-2">
+                                <svg class="w-4 h-4 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path></svg>
+                                Pro Controls
+                            </h4>
+                            <p class="text-xs text-gray-400 mt-1 font-medium">Predetermine results silently</p>
+                        </div>
+                        <div class="w-8 h-8 rounded-full bg-gray-800 flex items-center justify-center">
+                            <svg id="advancedChevron" class="w-4 h-4 text-white transform transition-all duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M19 9l-7 7-7-7"></path></svg>
+                        </div>
+                    </div>
+                    
+                    <div id="advancedControls" class="hidden mt-3 space-y-4 bg-gray-50 p-5 rounded-2xl border border-gray-200 animate-fade-in-up">
+                        <div>
+                            <label class="block text-sm font-bold text-gray-800 mb-2">Force specific winner</label>
+                            <select id="secretWinnerSelect" class="w-full border-2 border-gray-200 rounded-xl p-3 text-sm font-bold focus:ring-0 focus:border-red-500 outline-none bg-white transition-colors cursor-pointer text-gray-700">
+                                <option value="">-- Random (Fair Spin) --</option>
+                            </select>
+                            <p class="text-[11px] text-gray-500 mt-3 font-medium leading-relaxed bg-white p-3 rounded-lg border border-gray-100">
+                                <span class="font-bold text-red-500 block mb-1">Secret Mode Active:</span>
+                                The physics engine will silently calculate the exact rotation needed to land on this entry while maintaining perfectly natural visuals.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Application Logic -->
+    <script>
+        // --- Core State ---
+        let names = [];
+        let winnerHistory = [];
+        let isSpinning = false;
+        let currentRotation = 0; 
+        let audioCtx = null;
+        let soundEnabled = true;
+        let pendingRemoveIndex = -1;
+        let spinDurationSec = 6;
+
+        // --- DOM Elements ---
+        const namesInput = document.getElementById('namesInput');
+        const participantCount = document.getElementById('participantCount');
+        const canvas = document.getElementById('wheelCanvas');
+        const ctx = canvas.getContext('2d');
+        const spinBtn = document.getElementById('spinBtn');
+        const autoRemove = document.getElementById('autoRemove');
+        const brandName = document.getElementById('brandName');
+        const pointerEl = document.getElementById('wheelPointer');
+        const shuffleBtn = document.getElementById('shuffleBtn');
+
+        // Tabs & History
+        const tabParticipants = document.getElementById('tabParticipants');
+        const tabHistory = document.getElementById('tabHistory');
+        const viewParticipants = document.getElementById('viewParticipants');
+        const viewHistory = document.getElementById('viewHistory');
+        const historyList = document.getElementById('historyList');
+        const clearHistoryBtn = document.getElementById('clearHistoryBtn');
+
+        // Modals
+        const winnerModal = document.getElementById('winnerModal');
+        const winnerNameEl = document.getElementById('winnerName');
+        const exportCard = document.getElementById('exportCard');
+        const modalBrandName = document.getElementById('modalBrandName');
+        const modalActions = document.getElementById('modalActions');
+        const closeModalBtn = document.getElementById('closeModalBtn');
+        
+        // Settings
+        const settingsBtn = document.getElementById('settingsBtn');
+        const settingsModal = document.getElementById('settingsModal');
+        const closeSettingsBtn = document.getElementById('closeSettingsBtn');
+        const soundToggle = document.getElementById('soundToggle');
+        const durationSlider = document.getElementById('durationSlider');
+        const durationVal = document.getElementById('durationVal');
+        
+        // Advanced
+        const advancedModeHeader = document.getElementById('advancedModeHeader');
+        const advancedControls = document.getElementById('advancedControls');
+        const advancedChevron = document.getElementById('advancedChevron');
+        const secretWinnerSelect = document.getElementById('secretWinnerSelect');
+
+        // --- Initialization ---
+        function init() {
+            resizeCanvas();
+            window.addEventListener('resize', resizeCanvas);
+
+            // Premium default placeholder names
+            namesInput.value = "VIP Guest\nExecutive\nDirector\nSponsor\nPartner\nKeynote";
+            updateNames();
+
+            // Setup Listeners
+            namesInput.addEventListener('input', updateNames);
+            spinBtn.addEventListener('click', startSpin);
+            shuffleBtn.addEventListener('click', shuffleNames);
+            closeModalBtn.addEventListener('click', closeWinnerModal);
+            
+            // Tabs
+            tabParticipants.addEventListener('click', () => switchTab('participants'));
+            tabHistory.addEventListener('click', () => switchTab('history'));
+            clearHistoryBtn.addEventListener('click', clearHistory);
+
+            // Settings
+            settingsBtn.addEventListener('click', () => settingsModal.classList.remove('hidden'));
+            closeSettingsBtn.addEventListener('click', () => settingsModal.classList.add('hidden'));
+            soundToggle.addEventListener('change', (e) => soundEnabled = e.target.checked);
+            durationSlider.addEventListener('input', (e) => {
+                spinDurationSec = parseInt(e.target.value);
+                durationVal.innerText = spinDurationSec + 's';
+            });
+            
+            advancedModeHeader.addEventListener('click', () => {
+                advancedControls.classList.toggle('hidden');
+                advancedChevron.classList.toggle('rotate-180');
+            });
+
+            // Export
+            document.getElementById('downloadPngBtn').addEventListener('click', () => exportResult('png'));
+            document.getElementById('downloadPdfPortBtn').addEventListener('click', () => exportResult('pdf-p'));
+            document.getElementById('downloadPdfLandBtn').addEventListener('click', () => exportResult('pdf-l'));
+        }
+
+        // --- UI Updates ---
+        function switchTab(tab) {
+            if (tab === 'participants') {
+                tabParticipants.className = "flex-1 py-3 text-sm font-bold text-black bg-white rounded-[0.8rem] shadow-sm transition-all z-10";
+                tabHistory.className = "flex-1 py-3 text-sm font-bold text-gray-500 hover:text-black rounded-[0.8rem] transition-all z-10";
+                viewParticipants.classList.remove('hidden');
+                viewParticipants.classList.add('flex');
+                viewHistory.classList.add('hidden');
+                viewHistory.classList.remove('flex');
+            } else {
+                tabHistory.className = "flex-1 py-3 text-sm font-bold text-black bg-white rounded-[0.8rem] shadow-sm transition-all z-10";
+                tabParticipants.className = "flex-1 py-3 text-sm font-bold text-gray-500 hover:text-black rounded-[0.8rem] transition-all z-10";
+                viewHistory.classList.remove('hidden');
+                viewHistory.classList.add('flex');
+                viewParticipants.classList.add('hidden');
+                viewParticipants.classList.remove('flex');
+            }
+        }
+
+        function updateNames() {
+            if (isSpinning) return; 
+
+            const text = namesInput.value;
+            names = text.split('\n').map(n => n.trim()).filter(n => n.length > 0);
+            participantCount.innerText = names.length;
+            
+            const currentSecret = secretWinnerSelect.value;
+            secretWinnerSelect.innerHTML = '<option value="">-- Random (Fair Spin) --</option>';
+            
+            names.forEach(name => {
+                const opt = document.createElement('option');
+                opt.value = name;
+                opt.textContent = name;
+                if(name === currentSecret) opt.selected = true;
+                secretWinnerSelect.appendChild(opt);
+            });
+
+            drawWheel();
+        }
+
+        function shuffleNames() {
+            if (isSpinning || names.length === 0) return;
+            // Add a little spin animation to the button icon
+            const icon = shuffleBtn.querySelector('svg');
+            icon.style.transition = 'transform 0.3s ease';
+            icon.style.transform = 'rotate(180deg)';
+            setTimeout(() => icon.style.transform = 'none', 300);
+
+            names.sort(() => Math.random() - 0.5);
+            namesInput.value = names.join('\n');
+            updateNames();
+        }
+
+        function setInputsDisabled(disabled) {
+            namesInput.disabled = disabled;
+            secretWinnerSelect.disabled = disabled;
+            autoRemove.disabled = disabled;
+            shuffleBtn.disabled = disabled;
+        }
+
+        // --- STREAMING_CHUNK:Canvas Drawing Logic (Premium Graphics) ---
+        function resizeCanvas() {
+            const container = document.getElementById('wheelContainer');
+            const size = container.clientWidth || 400; 
+            
+            const dpr = window.devicePixelRatio || 1;
+            canvas.width = size * dpr;
+            canvas.height = size * dpr;
+            ctx.scale(dpr, dpr);
+            
+            drawWheel();
+        }
+
+        function drawWheel() {
+            const w = canvas.width / (window.devicePixelRatio || 1);
+            const h = canvas.height / (window.devicePixelRatio || 1);
+            const centerX = w / 2;
+            const centerY = h / 2;
+            
+            const radius = Math.min(centerX, centerY) - 10; 
+
+            ctx.clearRect(0, 0, w, h);
+
+            // Empty State
+            if (names.length === 0) {
+                ctx.beginPath();
+                ctx.arc(centerX, centerY, radius, 0, 2 * Math.PI);
+                ctx.fillStyle = '#fafafa';
+                ctx.fill();
+                ctx.lineWidth = 10;
+                ctx.strokeStyle = '#f4f4f5';
+                ctx.stroke();
+                
+                ctx.fillStyle = '#a1a1aa';
+                ctx.font = '800 24px Inter, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('ADD ENTRIES TO SPIN', centerX, centerY);
+                return;
+            }
+
+            const sliceAngle = (2 * Math.PI) / names.length;
+
+            ctx.save();
+            ctx.translate(centerX, centerY);
+            ctx.rotate(currentRotation);
+
+            // 1. Draw Base Slices
+            for (let i = 0; i < names.length; i++) {
+                const startAngle = i * sliceAngle;
+                const endAngle = startAngle + sliceAngle;
+                const isEven = i % 2 === 0;
+
+                ctx.beginPath();
+                ctx.moveTo(0, 0);
+                ctx.arc(0, 0, radius, startAngle, endAngle);
+                ctx.closePath();
+                
+                // Color Logic 
+                if (names.length % 2 !== 0 && i === names.length - 1) {
+                     ctx.fillStyle = '#991b1b'; // Deep Red instead of Black
+                } else {
+                    ctx.fillStyle = isEven ? '#dc2626' : '#ffffff';
+                }
+                ctx.fill();
+            }
+
+            // 2. Draw 3D Lighting Overlay (Gradient over slices)
+            const lightingGrd = ctx.createRadialGradient(0, 0, radius * 0.2, 0, 0, radius);
+            lightingGrd.addColorStop(0, 'rgba(255, 255, 255, 0.15)');
+            lightingGrd.addColorStop(0.8, 'rgba(0, 0, 0, 0)');
+            lightingGrd.addColorStop(1, 'rgba(0, 0, 0, 0.05)'); // Lightened ambient shadow
+            
+            ctx.beginPath();
+            ctx.arc(0, 0, radius, 0, 2 * Math.PI);
+            ctx.fillStyle = lightingGrd;
+            ctx.fill();
+
+            // 3. Draw Separators & Text
+            for (let i = 0; i < names.length; i++) {
+                const startAngle = i * sliceAngle;
+                const isEven = i % 2 === 0;
+
+                // Separator Line
+                ctx.beginPath();
+                ctx.moveTo(0, 0);
+                ctx.lineTo(Math.cos(startAngle) * radius, Math.sin(startAngle) * radius);
+                ctx.lineWidth = 1.5;
+                ctx.strokeStyle = 'rgba(220, 38, 38, 0.2)'; // Subtle red/gray line instead of dark
+                ctx.stroke();
+
+                // Draw Text
+                ctx.save();
+                ctx.rotate(startAngle + sliceAngle / 2);
+                ctx.textAlign = 'right';
+                ctx.textBaseline = 'middle';
+                
+                let textCol = '#09090b'; 
+                if (isEven || (names.length % 2 !== 0 && i === names.length - 1)) {
+                    textCol = '#ffffff'; 
+                }
+                
+                ctx.fillStyle = textCol;
+                
+                // Dynamic Font
+                const fontSize = Math.max(14, Math.min(32, 240 / names.length));
+                ctx.font = `800 ${fontSize}px Inter, sans-serif`;
+                
+                const maxTextWidth = radius * 0.7; 
+                let nameToDraw = names[i] || '';
+                
+                if(ctx.measureText(nameToDraw).width > maxTextWidth) {
+                    nameToDraw = nameToDraw.substring(0, 15) + '...';
+                }
+                
+                // Subtle text shadow for premium depth
+                ctx.shadowColor = (textCol === '#ffffff') ? 'rgba(0,0,0,0.2)' : 'rgba(255,255,255,0.4)';
+                ctx.shadowBlur = 4;
+                ctx.shadowOffsetX = 1;
+                ctx.shadowOffsetY = 1;
+
+                ctx.fillText(nameToDraw.toUpperCase(), radius - 35, 0);
+                ctx.restore();
+            }
+
+            ctx.restore(); // Restore from rotation
+
+            // --- Draw Premium Center Hub ---
+            
+            // Outer Hub Ring (Silver/Gray)
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, 38, 0, 2 * Math.PI);
+            const silverGrd = ctx.createLinearGradient(centerX - 38, centerY - 38, centerX + 38, centerY + 38);
+            silverGrd.addColorStop(0, '#ffffff');
+            silverGrd.addColorStop(1, '#e4e4e7');
+            ctx.fillStyle = silverGrd;
+            ctx.shadowColor = 'rgba(0,0,0,0.15)';
+            ctx.shadowBlur = 15;
+            ctx.shadowOffsetY = 5;
+            ctx.fill();
+            ctx.shadowColor = 'transparent'; 
+            
+            // Inner Hub (Clean White instead of Black)
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, 32, 0, 2 * Math.PI);
+            ctx.fillStyle = '#ffffff';
+            ctx.fill();
+
+            // Core (Red Dot)
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, 12, 0, 2 * Math.PI);
+            const redGrd = ctx.createRadialGradient(centerX - 4, centerY - 4, 1, centerX, centerY, 12);
+            redGrd.addColorStop(0, '#f87171');
+            redGrd.addColorStop(1, '#dc2626');
+            ctx.fillStyle = redGrd;
+            ctx.fill();
+            
+            // --- Draw Outer Rim (Clean Metallic instead of Dark) ---
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, radius, 0, 2 * Math.PI);
+            ctx.lineWidth = 12;
+            const rimGrd = ctx.createLinearGradient(0, 0, w, h);
+            rimGrd.addColorStop(0, '#ffffff');
+            rimGrd.addColorStop(0.5, '#e4e4e7');
+            rimGrd.addColorStop(1, '#d4d4d8');
+            ctx.strokeStyle = rimGrd;
+            ctx.stroke();
+
+            // Inner rim highlight
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, radius - 5, 0, 2 * Math.PI);
+            ctx.lineWidth = 1.5;
+            ctx.strokeStyle = 'rgba(220, 38, 38, 0.3)';
+            ctx.stroke();
+        }
+
+        // --- STREAMING_CHUNK:Audio & Physics Engine... ---
+        function initAndUnlockAudio() {
+            if (!audioCtx) {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                if(AudioContext) {
+                    audioCtx = new AudioContext();
+                }
+            }
+            if (audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function playTick() {
+            // Visual Flick
+            pointerEl.classList.remove('flick');
+            void pointerEl.offsetWidth; // trigger reflow
+            pointerEl.classList.add('flick');
+
+            // Audio Tick 
+            if (!soundEnabled || !audioCtx || audioCtx.state !== 'running') return;
+            try {
+                const now = audioCtx.currentTime;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                
+                // Snappy click
+                osc.type = 'square'; 
+                osc.frequency.setValueAtTime(800, now);
+                osc.frequency.exponentialRampToValueAtTime(50, now + 0.02); 
+                
+                gain.gain.setValueAtTime(0.3, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.02);
+                
+                osc.start(now);
+                osc.stop(now + 0.03);
+            } catch(e) {}
+        }
+
+        function playWin() {
+            if (!soundEnabled || !audioCtx || audioCtx.state !== 'running') return;
+            try {
+                const now = audioCtx.currentTime;
+                const playNote = (freq, startTime, duration, vol = 0.4) => {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.type = 'triangle';
+                    osc.frequency.value = freq;
+                    
+                    gain.gain.setValueAtTime(0, startTime);
+                    gain.gain.linearRampToValueAtTime(vol, startTime + 0.05);
+                    gain.gain.setValueAtTime(vol, startTime + duration - 0.2);
+                    gain.gain.linearRampToValueAtTime(0, startTime + duration);
+                    
+                    osc.start(startTime);
+                    osc.stop(startTime + duration);
+                };
+
+                // Epic Fanfare (C Major 7 arpeggio into high chord)
+                playNote(523.25, now, 0.2);       // C5
+                playNote(659.25, now + 0.15, 0.2); // E5
+                playNote(783.99, now + 0.3, 0.2); // G5
+                playNote(987.77, now + 0.45, 0.3); // B5
+                playNote(1046.50, now + 0.6, 1.5, 0.5); // C6 chord base
+                playNote(1318.51, now + 0.6, 1.5, 0.3); // E6 
+            } catch(e) {}
+        }
+
+        // Custom easing for highly realistic deceleration
+        function easeOutCirc(x) {
+            return Math.sqrt(1 - Math.pow(x - 1, 2));
+        }
+        
+        function easeOutExpo(x) {
+            return x === 1 ? 1 : 1 - Math.pow(2, -10 * x);
+        }
+
+        function startSpin() {
+            if (isSpinning || names.length === 0) return;
+            
+            initAndUnlockAudio();
+
+            isSpinning = true;
+            spinBtn.disabled = true;
+            
+            setInputsDisabled(true);
+
+            const sliceAngle = (2 * Math.PI) / names.length;
+            let targetIndex = -1;
+            const secretWinner = secretWinnerSelect.value;
+            
+            if (secretWinner) {
+                targetIndex = names.indexOf(secretWinner);
+            }
+            if (targetIndex === -1) {
+                targetIndex = Math.floor(Math.random() * names.length);
+            }
+
+            const sliceCenterAngle = (targetIndex * sliceAngle) + (sliceAngle / 2);
+            // 60% random offset inside slice to look incredibly natural
+            const randomOffset = (Math.random() - 0.5) * (sliceAngle * 0.6); 
+            const targetAngleOnWheel = sliceCenterAngle + randomOffset;
+            
+            const pointerAngle = -Math.PI / 2;
+            let baseRequiredRotation = pointerAngle - targetAngleOnWheel;
+            while(baseRequiredRotation < 0) baseRequiredRotation += 2 * Math.PI;
+
+            // Base spins + duration multiplier
+            const minSpins = spinDurationSec < 5 ? 2 : (spinDurationSec < 8 ? 4 : 7);
+            const spins = Math.floor(Math.random() * 3) + minSpins; 
+            const totalRotationDelta = baseRequiredRotation + (spins * 2 * Math.PI) - (currentRotation % (2 * Math.PI));
+            const finalRotation = currentRotation + totalRotationDelta + (totalRotationDelta < 0 ? 2*Math.PI : 0);
+
+            const duration = spinDurationSec * 1000; 
+            const startTime = performance.now();
+            const startRotation = currentRotation;
+            let lastTickIndex = -1;
+
+            function animate(currentTime) {
+                const elapsed = currentTime - startTime;
+                let progress = elapsed / duration;
+                
+                if (progress > 1) progress = 1;
+                
+                const easedProgress = spinDurationSec > 7 ? easeOutExpo(progress) : easeOutCirc(progress);
+                currentRotation = startRotation + (finalRotation - startRotation) * easedProgress;
+
+                drawWheel();
+
+                let pointerInWheel = (-Math.PI / 2 - currentRotation) % (2 * Math.PI);
+                if (pointerInWheel < 0) pointerInWheel += 2 * Math.PI;
+                
+                const currentIndex = Math.floor(pointerInWheel / sliceAngle);
+                
+                if (currentIndex !== lastTickIndex && names.length > 0 && currentIndex < names.length) {
+                    playTick();
+                    lastTickIndex = currentIndex;
+                }
+
+                if (progress < 1) {
+                    window.requestAnimationFrame(animate);
+                } else {
+                    finishSpin(targetIndex);
+                }
+            }
+            
+            window.requestAnimationFrame(animate);
+        }
+
+        // --- STREAMING_CHUNK:Finalizing Spin and Managing History... ---
+        function finishSpin(winnerIndex) {
+            isSpinning = false;
+            spinBtn.disabled = false;
+            
+            pointerEl.classList.remove('flick');
+            
+            const winner = names[winnerIndex] || "Unknown";
+            
+            fireConfetti();
+            playWin();
+            showWinnerModal(winner);
+            
+            addWinnerToHistory(winner);
+            
+            if (autoRemove.checked) {
+                pendingRemoveIndex = winnerIndex;
+            }
+        }
+
+        function addWinnerToHistory(name) {
+            winnerHistory.unshift({ name, time: new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}) });
+            renderHistory();
+        }
+
+        function renderHistory() {
+            if(winnerHistory.length === 0) {
+                historyList.innerHTML = `
+                    <div class="flex flex-col items-center justify-center h-full text-center space-y-3 opacity-50 mt-10">
+                        <svg class="w-12 h-12 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                        <p class="text-gray-400 text-sm font-medium">No winners yet.<br>Spin the wheel to start!</p>
+                    </div>`;
+                clearHistoryBtn.classList.add('hidden');
+                return;
+            }
+            
+            clearHistoryBtn.classList.remove('hidden');
+            historyList.innerHTML = winnerHistory.map((w, index) => `
+                <div class="flex justify-between items-center bg-gray-50/50 p-3.5 rounded-xl border border-gray-100 hover:bg-gray-50 transition-colors animate-[fadeIn_0.3s_ease-out]">
+                    <div class="flex items-center gap-4">
+                        <div class="w-8 h-8 rounded-full bg-red-100 text-red-600 flex items-center justify-center text-xs font-black shadow-sm">${winnerHistory.length - index}</div>
+                        <span class="font-black text-gray-900 text-lg tracking-tight">${w.name}</span>
+                    </div>
+                    <span class="text-xs text-gray-400 font-bold">${w.time}</span>
+                </div>
+            `).join('');
+        }
+
+        function clearHistory() {
+            if(confirm("Clear the entire winner history?")) {
+                winnerHistory = [];
+                renderHistory();
+            }
+        }
+
+        function fireConfetti() {
+            var duration = 4000;
+            var end = Date.now() + duration;
+
+            (function frame() {
+                confetti({ particleCount: 6, angle: 60, spread: 55, origin: { x: 0 }, colors: ['#dc2626', '#ffffff', '#09090b', '#f87171'], zIndex: 100 });
+                confetti({ particleCount: 6, angle: 120, spread: 55, origin: { x: 1 }, colors: ['#dc2626', '#ffffff', '#09090b', '#f87171'], zIndex: 100 });
+                if (Date.now() < end) window.requestAnimationFrame(frame);
+            }());
+        }
+
+        // --- STREAMING_CHUNK:Result Modal & High-Res Export Logic... ---
+        function showWinnerModal(winner) {
+            winnerNameEl.innerText = winner;
+            modalBrandName.innerText = brandName.value || "PREMIUM EVENT";
+            
+            winnerModal.classList.remove('hidden');
+            winnerModal.classList.add('flex');
+            
+            setTimeout(() => {
+                exportCard.classList.remove('scale-95', 'opacity-0');
+                exportCard.classList.add('scale-100', 'opacity-100');
+                modalActions.classList.remove('opacity-0');
+                modalActions.classList.add('opacity-100');
+            }, 50);
+        }
+
+        function closeWinnerModal() {
+            exportCard.classList.remove('scale-100', 'opacity-100');
+            exportCard.classList.add('scale-95', 'opacity-0');
+            modalActions.classList.remove('opacity-100');
+            modalActions.classList.add('opacity-0');
+            
+            setTimeout(() => {
+                winnerModal.classList.add('hidden');
+                winnerModal.classList.remove('flex');
+                
+                setInputsDisabled(false);
+
+                if (pendingRemoveIndex !== -1 && pendingRemoveIndex < names.length) {
+                    names.splice(pendingRemoveIndex, 1);
+                    namesInput.value = names.join('\n');
+                    pendingRemoveIndex = -1;
+                    updateNames();
+                }
+                
+            }, 300);
+        }
+
+        async function exportResult(format) {
+            const card = document.getElementById('exportCard');
+            const originalTransform = card.style.transform;
+            card.style.transform = 'none'; 
+            
+            await new Promise(r => setTimeout(r, 100));
+
+            try {
+                // Render at very high scale for print quality
+                const canvasRender = await html2canvas(card, {
+                    scale: 4, 
+                    backgroundColor: '#ffffff',
+                    useCORS: true,
+                    logging: false
+                });
+                
+                const imgData = canvasRender.toDataURL('image/png');
+                const cleanName = winnerNameEl.innerText.replace(/[^a-z0-9]/gi, '_');
+
+                if (format === 'png') {
+                    const link = document.createElement('a');
+                    link.download = `Winner_${cleanName}.png`;
+                    link.href = imgData;
+                    link.click();
+                } else if (format === 'pdf-p' || format === 'pdf-l') {
+                    const { jsPDF } = window.jspdf;
+                    const orientation = format === 'pdf-l' ? 'landscape' : 'portrait';
+                    const pdf = new jsPDF(orientation, 'mm', 'a4');
+                    
+                    const pdfWidth = pdf.internal.pageSize.getWidth();
+                    const pdfHeight = pdf.internal.pageSize.getHeight();
+                    
+                    const imgWidthPx = canvasRender.width;
+                    const imgHeightPx = canvasRender.height;
+                    
+                    let finalWidth = pdfWidth - 40;
+                    let finalHeight = (imgHeightPx * finalWidth) / imgWidthPx;
+                    
+                    if (finalHeight > pdfHeight - 40) {
+                        finalHeight = pdfHeight - 40;
+                        finalWidth = (imgWidthPx * finalHeight) / imgHeightPx;
+                    }
+
+                    const x = (pdfWidth - finalWidth) / 2;
+                    const y = (pdfHeight - finalHeight) / 2;
+
+                    pdf.addImage(imgData, 'PNG', x, y, finalWidth, finalHeight);
+                    pdf.save(`Winner_${cleanName}.pdf`);
+                }
+            } catch (error) {
+                console.error("Export failed:", error);
+                alert("Failed to export. Please check browser permissions.");
+            } finally {
+                card.style.transform = originalTransform;
+            }
+        }
+
+        // Add tailwind custom animations via JS injection for neatness
+        const style = document.createElement('style');
+        style.innerHTML = `
+            @keyframes fadeIn {
+                from { opacity: 0; transform: translateY(10px); }
+                to { opacity: 1; transform: translateY(0); }
+            }
+            .animate-fade-in-up {
+                animation: fadeIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+            }
+        `;
+        document.head.appendChild(style);
+
+        // Run
+        window.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
