@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Elite Wheel of Names</title>
+    <title>ApexSpin - Premium Wheel of Names</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Canvas Confetti -->
@@ -166,16 +166,36 @@
 
     <!-- Header -->
     <header class="w-full glass-panel sticky top-0 z-40 border-b border-gray-200/60 shadow-sm">
-        <div class="flex justify-between items-center py-4 px-4 sm:px-6 max-w-[1600px] mx-auto">
-            <div class="flex items-center gap-4 w-full group">
-                <div class="relative flex items-center justify-center w-10 h-10 sm:w-12 sm:h-12 bg-black rounded-xl text-white overflow-hidden shadow-lg transition-transform">
+        <div class="flex justify-between items-center py-4 px-4 sm:px-6 max-w-[1600px] mx-auto gap-4">
+            
+            <!-- App Logo & Name -->
+            <div class="flex items-center gap-3 shrink-0">
+                <div class="relative flex items-center justify-center w-10 h-10 sm:w-12 sm:h-12 bg-black rounded-xl text-white overflow-hidden shadow-lg">
                     <div class="absolute inset-0 bg-gradient-to-br from-gray-800 to-black"></div>
-                    <svg class="w-5 h-5 sm:w-7 sm:h-7 relative z-10 text-white" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 17h-2v-2h2v2zm2.07-7.75l-.9.92C13.45 12.9 13 13.5 13 15h-2v-1.5c0-1.1.45-2.1 1.17-2.83l1.24-1.26c.37-.36.59-.86.59-1.41 0-1.1-.9-2-2-2s-2 .9-2 2H8c0-2.21 1.79-4 4-4s4 1.79 4 4c0 .88-.36 1.68-.93 2.25z"/></svg>
+                    <svg class="w-6 h-6 sm:w-8 sm:h-8 relative z-10" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M20 10C14.477 10 10 14.477 10 20C10 25.523 14.477 30 20 30C25.523 30 30 25.523 30 20C30 14.477 25.523 10 20 10ZM20 26C16.686 26 14 23.314 14 20C14 16.686 16.686 14 20 14C23.314 14 26 16.686 26 20C26 23.314 23.314 26 20 26Z" fill="url(#paint0_linear)"/>
+                        <circle cx="20" cy="20" r="3" fill="#ffffff"/>
+                        <path d="M26 20C26 16.686 23.314 14 20 14V20H26Z" fill="#ef4444"/>
+                        <defs>
+                            <linearGradient id="paint0_linear" x1="10" y1="10" x2="30" y2="30" gradientUnits="userSpaceOnUse">
+                                <stop stop-color="#ef4444"/>
+                                <stop offset="1" stop-color="#991b1b"/>
+                            </linearGradient>
+                        </defs>
+                    </svg>
                 </div>
-                <input type="text" id="brandName" value="PREMIUM EVENT" class="text-lg sm:text-2xl font-black font-display tracking-tight bg-transparent border-none outline-none focus:ring-0 rounded w-full text-black uppercase placeholder-gray-300" placeholder="EVENT NAME..." autocomplete="off">
+                <span class="text-xl sm:text-2xl font-black tracking-tighter text-black hidden sm:block">Apex<span class="text-red-600">Spin</span></span>
+            </div>
+
+            <!-- Editable Event Name -->
+            <div class="flex-1 flex justify-center max-w-md">
+                 <div class="bg-gray-100/50 hover:bg-gray-100 transition-colors rounded-xl px-4 py-2 w-full flex items-center border border-gray-200/50 focus-within:border-red-200 focus-within:bg-white focus-within:shadow-sm">
+                     <input type="text" id="brandName" value="PREMIUM EVENT" class="text-sm sm:text-base font-bold text-center bg-transparent border-none outline-none focus:ring-0 w-full text-gray-800 uppercase placeholder-gray-400 tracking-wider" placeholder="EVENT NAME..." autocomplete="off">
+                 </div>
             </div>
             
-            <button id="settingsBtn" class="p-2 sm:p-3 text-gray-400 hover:text-black hover:bg-gray-100/80 rounded-2xl transition-all">
+            <!-- Settings Button -->
+            <button id="settingsBtn" class="p-2 sm:p-3 shrink-0 text-gray-400 hover:text-black hover:bg-gray-100/80 rounded-2xl transition-all">
                 <svg class="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path></svg>
             </button>
         </div>
@@ -302,7 +322,7 @@
             
             <div class="inline-flex items-center gap-2 px-4 py-2 bg-gray-50 rounded-full border border-gray-200 z-10 relative">
                 <div class="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
-                <p class="text-gray-500 text-xs font-bold uppercase tracking-widest">Verified Spin</p>
+                <p class="text-gray-500 text-xs font-bold uppercase tracking-widest">Verified by ApexSpin</p>
             </div>
         </div>
 
